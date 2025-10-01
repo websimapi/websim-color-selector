@@ -110,11 +110,14 @@ function generateRandomPeerId() {
 }
 
 
-function initializePeer(targetPeerId = null) {
+function initializePeer(targetPeerId = null, forceHostId = null) {
     
     let localId;
     
-    if (targetPeerId && targetPeerId.length > 0) {
+    if (forceHostId) {
+        isHost = true;
+        localId = forceHostId;
+    } else if (targetPeerId && targetPeerId.length > 0) {
         // Guest mode: We connect to someone else
         isHost = false;
         connectionStatusEl.textContent = `Attempting to connect to ${targetPeerId}...`;
@@ -196,9 +199,7 @@ function startReconnectionTimer(currentId) {
         // Wait a moment for the message to send before destroying (if active)
         setTimeout(() => {
             connectionStatusEl.textContent = "Updating host ID. Reinitializing...";
-            // InitializePeer runs in Host Mode (null argument), generates a new ID internally, 
-            // destroys the old peer, and restarts the timer.
-            initializePeer(null); 
+            initializePeer(null, newId); 
         }, 500);
             
     }, RECONNECT_INTERVAL_MS);
