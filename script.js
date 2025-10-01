@@ -69,9 +69,8 @@ function handleData(data) {
     
     if (data.type === 'COLOR_UPDATE') {
         remoteSelectedColor = data.color;
-        
-        // Update status text to reflect peer's current color
         connectionStatusEl.textContent = `Connected (Peer Mood: ${remoteSelectedColor})`;
+        showFullscreen(data.color);
         
     } else if (data.type === 'RECONNECT' && !isHost) {
         console.log(`Received reconnection instruction. New ID: ${data.newId}`);
