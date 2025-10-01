@@ -32,6 +32,13 @@ const colors = {
     orange: '#f97316'
 };
 
+// Emoji map for fullscreen
+const emojiMap = {
+    green: '😀',
+    purple: '🙁',
+    orange: '😑'
+};
+
 // --- Settings UI Handlers ---
 settingsBtn.addEventListener('click', () => {
     settingsModal.classList.remove('hidden');
@@ -262,6 +269,9 @@ colorTiles.forEach(tile => {
 
 function showFullscreen(color) {
     fullscreen.style.backgroundColor = colors[color];
+    // Set emoji (if known), else clear
+    const emojiEl = document.querySelector('.fullscreen-emoji');
+    if (emojiEl) emojiEl.textContent = (emojiMap[color] || '');
     menu.classList.add('hidden');
     fullscreen.classList.remove('hidden');
 }
@@ -269,6 +279,8 @@ function showFullscreen(color) {
 function hideFullscreen() {
     fullscreen.classList.add('hidden');
     menu.classList.remove('hidden');
+    const emojiEl = document.querySelector('.fullscreen-emoji');
+    if (emojiEl) emojiEl.textContent = '';
 }
 
 // Swipe up detection
