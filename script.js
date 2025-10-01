@@ -1,9 +1,9 @@
 import PeerModule from 'peerjs';
 import QRious from 'qrious';
 
-// Determine the actual Peer constructor. The PeerJS CDN build often doesn't use named exports 
-// but exports the constructor as the default export, or wraps it inside a module object.
-const Peer = PeerModule.Peer || PeerModule;
+// The PeerJS script is now loaded via a regular <script> tag in index.html,
+// which attaches the Peer constructor to the global window object.
+const Peer = window.Peer;
 
 const menu = document.getElementById('menu');
 const fullscreen = document.getElementById('fullscreen');
