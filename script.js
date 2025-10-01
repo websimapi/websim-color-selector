@@ -22,7 +22,7 @@ let currentSelectedColor = 'none'; // Tracks the last color selected by THIS use
 let remoteSelectedColor = 'none'; // Tracks the last color received from the peer
 
 // Constants
-const HOST_URL_BASE = "https://mood.on.websim.com/?ID=";
+const HOST_URL_BASE = `${location.origin}${location.pathname}?ID=`; // Use this site URL
 const RECONNECT_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
 
 // Color map
@@ -229,7 +229,7 @@ function generateQRCode(peerId) {
     if (!qrCanvas) return;
 
     // Use the user's required connection string format
-    const finalConnectionUrl = HOST_URL_BASE.replace('PeerJSID', peerId);
+    const finalConnectionUrl = `${HOST_URL_BASE}${peerId}`;
 
     new window.QRious({
         element: qrCanvas,
