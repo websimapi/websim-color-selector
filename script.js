@@ -1,5 +1,3 @@
-import QRious from 'qrious';
-
 // The PeerJS script is now loaded via a regular <script> tag in index.html,
 // which attaches the Peer constructor to the global window object.
 const Peer = window.Peer;
@@ -232,7 +230,7 @@ function generateQRCode(peerId) {
     // Use the user's required connection string format
     const finalConnectionUrl = HOST_URL_BASE.replace('PeerJSID', peerId);
 
-    new QRious({
+    new window.QRious({
         element: qrCanvas,
         value: finalConnectionUrl,
         size: 200,
