@@ -39,6 +39,65 @@ const emojiMap = {
     orange: '😑'
 };
 
+// --- Web Audio API Setup ---
+let audioContext = null;
+const soundBuffers = {};
+const soundMap = {
+    green: 'green_mood.mp3',
+    purple: 'purple_mood.mp3',
+    orange: 'orange_mood.mp3'
+};
+
+async function initializeAudio() {
+    // Attempt to resume or initialize AudioContext
+    
+    if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Load sounds concurrently only if not loaded
+        if (Object.keys(soundBuffers).length === 0) {
+            console.log("Starting sound loading.");
+            const loadPromises = Object.entries(soundMap).map(([mood, url]) => loadSound(mood, url));
+            await Promise.all(loadPromises);
+            console.log("All sounds loaded.");
+        }
+    }
+    
+    // Resume context if suspended (critical for mobile after user gesture)
+    if (audioContext.state === 'suspended') {
+        await audioContext.resume().catch(e => console.error("Failed to resume AudioContext:", e));
+    }
+}
+
+async function loadSound(name, url) {
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const arrayBuffer = await response.arrayBuffer();
+        const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+        soundBuffers[name] = audioBuffer;
+    } catch (error) {
+        console.error(`Error loading sound ${url}:`, error);
+    }
+}
+
+function playSound(name) {
+    if (!audioContext || audioContext.state !== 'running') {
+        console.warn("AudioContext not ready or running.");
+        return;
+    }
+    const buffer = soundBuffers[name];
+    if (!buffer) {
+        console.warn(`Sound buffer for ${name} not found.`);
+        return;
+    }
+
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    source.start(0);
+}
+
 // --- Settings UI Handlers ---
 settingsBtn.addEventListener('click', () => {
     settingsModal.classList.remove('hidden');
@@ -71,13 +130,17 @@ function setupPeerConnection(connection) {
     }
 }
 
-function handleData(data) {
+async function handleData(data) {
     console.log("Received data:", data);
     
     if (data.type === 'COLOR_UPDATE') {
+        // Ensure audio context is running before playing sound
+        await initializeAudio();
+        
         remoteSelectedColor = data.color;
         connectionStatusEl.textContent = `Connected (Peer Mood: ${remoteSelectedColor})`;
         showFullscreen(data.color);
+        playSound(data.color);
         
     } else if (data.type === 'RECONNECT' && !isHost) {
         console.log(`Received reconnection instruction. New ID: ${data.newId}`);
@@ -255,15 +318,20 @@ const swipeHintEl = document.querySelector('.swipe-hint');
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
 if (!isTouch) {
     fullscreen.addEventListener('click', hideFullscreen);
-    if (swipeHintEl) swipeHintEl.textContent = 'Click to return';
+    if (swipeHintEl) swipeHintEl.textContent = 'Tap to return';
 }
 
 // Handle color tile clicks
 colorTiles.forEach(tile => {
-    tile.addEventListener('click', () => {
+    tile.addEventListener('click', async () => {
         const color = tile.dataset.color;
+        
+        // Initialize audio context on click
+        await initializeAudio();
+
         showFullscreen(color);
         sendColorUpdate(color); // Send update immediately
+        playSound(color); // Play sound locally
     });
 });
 
