@@ -81,21 +81,44 @@ async function loadSound(name, url) {
     }
 }
 
+function playBuffer(buffer, gainValue = 1.0, absoluteStartTime = 0) {
+    if (!audioContext || audioContext.state !== 'running') return;
+    
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    
+    const gainNode = audioContext.createGain();
+    // Set gain immediately
+    gainNode.gain.setValueAtTime(gainValue, audioContext.currentTime);
+    
+    source.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    // absoluteStartTime should be either 0 (start immediately) or audioContext.currentTime + delay
+    source.start(absoluteStartTime);
+}
+
 function playSound(name) {
-    if (!audioContext || audioContext.state !== 'running') {
-        console.warn("AudioContext not ready or running.");
-        return;
-    }
     const buffer = soundBuffers[name];
     if (!buffer) {
         console.warn(`Sound buffer for ${name} not found.`);
         return;
     }
 
-    const source = audioContext.createBufferSource();
-    source.buffer = buffer;
-    source.connect(audioContext.destination);
-    source.start(0);
+    if (name === 'orange') {
+        const loudGain = 2.0; // Louder volume requested (e.g., 200% gain)
+        const delay = 0.15; // 150ms delay for the second playback
+        
+        // Play first sound burst
+        playBuffer(buffer, loudGain, 0);
+        
+        // Play second sound burst, scheduled slightly later
+        playBuffer(buffer, loudGain, audioContext.currentTime + delay);
+
+    } else {
+        // Standard single playback for others (default gain 1.0)
+        playBuffer(buffer);
+    }
 }
 
 // --- Settings UI Handlers ---
