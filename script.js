@@ -244,6 +244,12 @@ function generateQRCode(peerId) {
 const initialPeerId = getUrlParameter('ID');
 initializePeer(initialPeerId);
 
+const swipeHintEl = document.querySelector('.swipe-hint');
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+if (!isTouch) {
+    fullscreen.addEventListener('click', hideFullscreen);
+    if (swipeHintEl) swipeHintEl.textContent = 'Click to return';
+}
 
 // Handle color tile clicks
 colorTiles.forEach(tile => {
