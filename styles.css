@@ -78,6 +78,12 @@ body {
     background-color: #f97316;
 }
 
+.tile-emoji {
+    font-size: 48px;
+    line-height: 1;
+    user-select: none;
+}
+
 .fullscreen {
     position: fixed;
     top: 0;
