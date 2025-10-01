@@ -1,9 +1,28 @@
+import { Peer } from 'peerjs';
+import QRious from 'qrious';
+
 const menu = document.getElementById('menu');
 const fullscreen = document.getElementById('fullscreen');
 const colorTiles = document.querySelectorAll('.color-tile');
 
+// UI Elements for Settings
+const settingsBtn = document.getElementById('settings-btn');
+const settingsModal = document.getElementById('settings-modal');
+const closeSettingsBtn = document.getElementById('close-settings-btn');
+const qrCanvas = document.getElementById('qr-code');
+const connectionStatusEl = document.getElementById('connection-status');
+
 let touchStartY = 0;
 let touchEndY = 0;
+let peer = null;
+let conn = null; // Active DataConnection
+let isHost = false;
+let currentSelectedColor = 'none'; // Tracks the last color selected by THIS user
+let remoteSelectedColor = 'none'; // Tracks the last color received from the peer
+
+// Constants
+const HOST_URL_BASE = "https://mood.on.websim.com/?ID=";
+const RECONNECT_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
 
 // Color map
 const colors = {
@@ -12,11 +31,225 @@ const colors = {
     orange: '#f97316'
 };
 
+// --- Settings UI Handlers ---
+settingsBtn.addEventListener('click', () => {
+    settingsModal.classList.remove('hidden');
+    // Ensure QR code is generated/updated if Peer ID is available
+    if (peer && peer.id) {
+        generateQRCode(peer.id);
+    }
+});
+
+closeSettingsBtn.addEventListener('click', () => {
+    settingsModal.classList.add('hidden');
+});
+
+// --- PeerJS Logic ---
+
+function setupPeerConnection(connection) {
+    conn = connection;
+    connectionStatusEl.textContent = `Connected to Peer: ${conn.peer}`;
+
+    conn.on('data', handleData);
+    conn.on('close', handleConnectionClose);
+    conn.on('error', (err) => {
+        console.error("Connection error:", err);
+        connectionStatusEl.textContent = `Connection Error. Waiting...`;
+    });
+    
+    // Send initial state upon connection, if a color has been selected
+    if (currentSelectedColor !== 'none') {
+        sendColorUpdate(currentSelectedColor);
+    }
+}
+
+function handleData(data) {
+    console.log("Received data:", data);
+    
+    if (data.type === 'COLOR_UPDATE') {
+        remoteSelectedColor = data.color;
+        
+        // Update status text to reflect peer's current color
+        connectionStatusEl.textContent = `Connected (Peer Mood: ${remoteSelectedColor})`;
+        
+    } else if (data.type === 'RECONNECT' && !isHost) {
+        console.log(`Received reconnection instruction. New ID: ${data.newId}`);
+        connectionStatusEl.textContent = `Host changing ID. Reconnecting...`;
+        
+        // 1. Initiate connection using the new ID (initializePeer handles destroying the old one)
+        initializePeer(data.newId);
+
+        // 2. Update URL locally for persistence
+        updateURLParameter(data.newId);
+    }
+}
+
+function handleConnectionClose() {
+    console.log("Connection closed.");
+    conn = null;
+    connectionStatusEl.textContent = isHost ? "Waiting for connections..." : "Connection lost. Please refresh with a new link.";
+    
+    // If we are the host, we should restart listening for new connections
+    if (isHost && peer) {
+        peer.on('connection', setupPeerConnection);
+    }
+}
+
+function sendColorUpdate(color) {
+    currentSelectedColor = color;
+    if (conn && conn.open) {
+        conn.send({ type: 'COLOR_UPDATE', color });
+        console.log(`Sent color update: ${color}`);
+    }
+}
+
+function generateRandomPeerId() {
+    // Simple 6-character alphanumeric ID for readability
+    return 'MOOD-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
+
+function initializePeer(targetPeerId = null) {
+    
+    let localId;
+    
+    if (targetPeerId && targetPeerId.length > 0) {
+        // Guest mode: We connect to someone else
+        isHost = false;
+        connectionStatusEl.textContent = `Attempting to connect to ${targetPeerId}...`;
+        localId = undefined; // Let PeerJS assign a UUID
+    } else {
+        // Host mode: We generate a random ID for ourselves
+        isHost = true;
+        localId = generateRandomPeerId(); 
+    }
+
+    // Ensure previous peer is destroyed if this is a reconnection scenario
+    if (peer && !peer.destroyed) {
+        peer.destroy();
+    }
+    
+    peer = new Peer(localId); 
+
+    peer.on('open', (id) => {
+        console.log('My Peer ID is: ' + id);
+        generateQRCode(id);
+        
+        if (isHost) {
+            connectionStatusEl.textContent = "Waiting for connections...";
+            startReconnectionTimer(id);
+            updateURLParameter(id); 
+        } else if (targetPeerId) {
+            // Guest mode: Initiate connection
+            const newConn = peer.connect(targetPeerId);
+            
+            newConn.on('open', () => {
+                setupPeerConnection(newConn);
+            });
+            newConn.on('error', (err) => {
+                console.error("Connection attempt failed:", err);
+                connectionStatusEl.textContent = `Failed to connect to ${targetPeerId}. Check ID.`;
+            });
+        }
+    });
+
+    peer.on('connection', setupPeerConnection);
+
+    peer.on('error', (err) => {
+        console.error('PeerJS Error:', err);
+        connectionStatusEl.textContent = 'PeerJS initialization failed. Try refreshing.';
+    });
+}
+
+// --- Reconnection Handling (Host only) ---
+let reconnectionTimer;
+
+function startReconnectionTimer(currentId) {
+    if (!isHost) {
+        if (reconnectionTimer) clearInterval(reconnectionTimer);
+        return;
+    }
+    
+    // Clear any existing timer specific to the old ID
+    if (reconnectionTimer) clearInterval(reconnectionTimer);
+
+    console.log(`Starting reconnection timer (30 mins). Current ID: ${currentId}`);
+
+    reconnectionTimer = setInterval(() => {
+        
+        // 1. Generate new ID
+        const newId = generateRandomPeerId();
+        
+        // If we have an active connection, notify them first
+        if (conn && conn.open) {
+            console.log(`30 min elapsed. Instructing peer to reconnect using new ID: ${newId}`);
+            conn.send({ 
+                type: 'RECONNECT', 
+                newId: newId 
+            });
+        } else {
+            console.log("30 min elapsed, no active connection.");
+        }
+        
+        // 2. Self-reconnection cycle
+        // Wait a moment for the message to send before destroying (if active)
+        setTimeout(() => {
+            connectionStatusEl.textContent = "Updating host ID. Reinitializing...";
+            // InitializePeer runs in Host Mode (null argument), generates a new ID internally, 
+            // destroys the old peer, and restarts the timer.
+            initializePeer(null); 
+        }, 500);
+            
+    }, RECONNECT_INTERVAL_MS);
+}
+
+
+// --- Utility Functions ---
+
+function getUrlParameter(name) {
+    name = name.replace(/[\[]/, '\\[').replace(/[\]]/, '\\]');
+    const regex = new RegExp('[\\?&]' + name + '=([^&#]*)');
+    const results = regex.exec(location.search);
+    return results === null ? '' : decodeURIComponent(results[1].replace(/\+/g, ' '));
+}
+
+function updateURLParameter(id) {
+    // Check if running in a context where history manipulation is possible
+    if (window.history && window.history.pushState) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('ID', id);
+        window.history.pushState({}, '', url.toString());
+    }
+}
+
+function generateQRCode(peerId) {
+    // Only generate if the canvas element is ready
+    if (!qrCanvas) return;
+
+    // Use the user's required connection string format
+    const finalConnectionUrl = HOST_URL_BASE.replace('PeerJSID', peerId);
+
+    new QRious({
+        element: qrCanvas,
+        value: finalConnectionUrl,
+        size: 200,
+        level: 'H'
+    });
+}
+
+// --- Initialization ---
+
+// 1. Check for existing ID in URL and initialize PeerJS
+const initialPeerId = getUrlParameter('ID');
+initializePeer(initialPeerId);
+
+
 // Handle color tile clicks
 colorTiles.forEach(tile => {
     tile.addEventListener('click', () => {
         const color = tile.dataset.color;
         showFullscreen(color);
+        sendColorUpdate(color); // Send update immediately
     });
 });
 
@@ -51,4 +284,3 @@ fullscreen.addEventListener('touchend', () => {
     touchStartY = 0;
     touchEndY = 0;
 });
-

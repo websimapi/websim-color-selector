@@ -5,9 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Color Selector</title>
     <link rel="stylesheet" href="styles.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "peerjs": "https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js",
+                "qrious": "https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"
+            }
+        }
+    </script>
 </head>
 <body>
     <div id="menu" class="menu">
+        <!-- Settings Button -->
+        <button id="settings-btn" class="settings-btn">⚙️</button>
+        
         <div class="color-tile green" data-color="green"></div>
         <div class="color-tile purple" data-color="purple"></div>
         <div class="color-tile orange" data-color="orange"></div>
@@ -16,9 +27,21 @@
     <div id="fullscreen" class="fullscreen hidden">
         <div class="swipe-hint">Swipe up to return</div>
     </div>
+
+    <!-- Settings Menu Overlay -->
+    <div id="settings-modal" class="settings-modal hidden">
+        <div class="settings-content">
+            <h2>Connection Settings</h2>
+            <p id="connection-status">Initializing...</p>
+            <div class="qr-container">
+                <canvas id="qr-code"></canvas>
+            </div>
+            <p class="qr-hint">Share this QR code with a peer.</p>
+            <button id="close-settings-btn">Close</button>
+        </div>
+    </div>
     
-    <script src="script.js"></script>
+    <script type="module" src="script.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
-

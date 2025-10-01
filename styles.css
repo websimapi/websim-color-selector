@@ -10,6 +10,7 @@ body {
     width: 100vw;
     height: 100vh;
     position: fixed;
+    touch-action: pan-y;
 }
 
 .menu {
@@ -23,6 +24,32 @@ body {
 .menu.hidden {
     opacity: 0;
     pointer-events: none;
+}
+
+/* Settings Button */
+.settings-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 100;
+    background: rgba(0, 0, 0, 0.2);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    touch-action: manipulation;
+}
+
+.settings-btn:active {
+    background: rgba(0, 0, 0, 0.4);
 }
 
 .color-tile {
@@ -84,3 +111,75 @@ body {
     }
 }
 
+/* Settings Modal */
+.settings-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.3s ease;
+}
+
+.settings-modal.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.settings-content {
+    background: #2c3e50;
+    padding: 30px;
+    border-radius: 10px;
+    text-align: center;
+    color: white;
+    max-width: 90%;
+}
+
+.settings-content h2 {
+    margin-bottom: 20px;
+}
+
+.qr-container {
+    padding: 10px;
+    background: white;
+    border-radius: 5px;
+    display: inline-block;
+    margin-bottom: 10px;
+}
+
+#qr-code {
+    width: 200px;
+    height: 200px;
+    display: block;
+}
+
+.qr-hint {
+    font-size: 12px;
+    color: #bdc3c7;
+    margin-bottom: 20px;
+}
+
+#close-settings-btn {
+    padding: 10px 20px;
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+#close-settings-btn:active {
+    background-color: #2980b9;
+}
+
+#connection-status {
+    margin-bottom: 15px;
+    font-weight: bold;
+    min-height: 1.2em; /* Reserve space */
+}
