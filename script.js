@@ -1,4 +1,3 @@
-import PeerModule from 'peerjs';
 import QRious from 'qrious';
 
 // The PeerJS script is now loaded via a regular <script> tag in index.html,
