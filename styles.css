@@ -52,6 +52,10 @@ body {
     background: rgba(0, 0, 0, 0.4);
 }
 
+.mode-toggle-btn {
+    right: 70px; /* Position next to settings button (48px button width + 10px margin on right + ~10px gap) */
+}
+
 .color-tile {
     flex: 1;
     cursor: pointer;

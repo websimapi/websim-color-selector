@@ -13,6 +13,10 @@ const closeSettingsBtn = document.getElementById('close-settings-btn');
 const qrCanvas = document.getElementById('qr-code');
 const connectionStatusEl = document.getElementById('connection-status');
 
+// New UI Elements for Mode Toggle
+const modeToggleBtn = document.getElementById('mode-toggle-btn');
+const modeIconEl = document.getElementById('mode-icon');
+
 let touchStartY = 0;
 let touchEndY = 0;
 let peer = null;
@@ -20,6 +24,7 @@ let conn = null; // Active DataConnection
 let isHost = false;
 let currentSelectedColor = 'none'; // Tracks the last color selected by THIS user
 let remoteSelectedColor = 'none'; // Tracks the last color received from the peer
+let currentMode = 'home'; // Defaults to Home
 
 // Constants
 const HOST_URL_BASE = 'https://mood.on.websim.com/?ID='; // Use fixed site URL as requested
@@ -121,6 +126,30 @@ function playSound(name) {
     }
 }
 
+// Function to handle mode change and UI update
+function setMode(newMode, notifyPeer = false) {
+    if (newMode === currentMode) return;
+    
+    currentMode = newMode;
+    
+    // Update UI
+    if (modeToggleBtn) modeToggleBtn.dataset.mode = newMode;
+    if (modeIconEl) modeIconEl.textContent = newMode === 'home' ? '🏠' : '💼';
+    
+    console.log(`Mode toggled to: ${newMode}`);
+
+    if (notifyPeer) {
+        sendModeUpdate(newMode);
+    }
+}
+
+function sendModeUpdate(mode) {
+    if (conn && conn.open) {
+        conn.send({ type: 'MODE_UPDATE', mode });
+        console.log(`Sent mode update: ${mode}`);
+    }
+}
+
 // --- Settings UI Handlers ---
 settingsBtn.addEventListener('click', () => {
     settingsModal.classList.remove('hidden');
@@ -133,6 +162,15 @@ settingsBtn.addEventListener('click', () => {
 closeSettingsBtn.addEventListener('click', () => {
     settingsModal.classList.add('hidden');
 });
+
+// New Mode Toggle Listener
+if (modeToggleBtn) {
+    modeToggleBtn.addEventListener('click', () => {
+        // Toggle state
+        const newMode = currentMode === 'home' ? 'work' : 'home';
+        setMode(newMode, true);
+    });
+}
 
 // --- PeerJS Logic ---
 
@@ -151,6 +189,9 @@ function setupPeerConnection(connection) {
     if (currentSelectedColor !== 'none') {
         sendColorUpdate(currentSelectedColor);
     }
+    
+    // Send initial mode state
+    sendModeUpdate(currentMode);
 }
 
 async function handleData(data) {
@@ -165,6 +206,10 @@ async function handleData(data) {
         showFullscreen(data.color);
         playSound(data.color);
         
+    } else if (data.type === 'MODE_UPDATE') {
+        // Handle incoming mode change
+        setMode(data.mode, false); // Update locally, do not broadcast back
+
     } else if (data.type === 'RECONNECT' && !isHost) {
         console.log(`Received reconnection instruction. New ID: ${data.newId}`);
         connectionStatusEl.textContent = `Host changing ID. Reconnecting...`;
@@ -336,6 +381,9 @@ function generateQRCode(peerId) {
 // 1. Check for existing ID in URL and initialize PeerJS
 const initialPeerId = getUrlParameter('ID');
 initializePeer(initialPeerId);
+
+// Ensure UI reflects the default/initial mode
+setMode(currentMode, false); 
 
 const swipeHintEl = document.querySelector('.swipe-hint');
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
