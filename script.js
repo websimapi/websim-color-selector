@@ -17,6 +17,10 @@ const connectionStatusEl = document.getElementById('connection-status');
 const modeToggleBtn = document.getElementById('mode-toggle-btn');
 const modeIconEl = document.getElementById('mode-icon');
 
+// New UI Elements for Gesture Toggle
+const gestureToggleBtn = document.getElementById('gesture-toggle-btn');
+const gestureIconEl = document.getElementById('gesture-icon');
+
 // New UI Elements for Host Mode Setting
 const hostModeSettingEl = document.getElementById('host-mode-setting');
 const setHomeBtn = document.getElementById('set-home-btn');
@@ -30,6 +34,7 @@ let isHost = false;
 let currentSelectedColor = 'none'; // Tracks the last color selected by THIS user
 let remoteSelectedColor = 'none'; // Tracks the last color received from the peer
 let currentMode = 'home'; // Defaults to Home
+let currentGesture = 'hand1'; // Defaults to the first gesture: ✋
 
 // Constants
 const HOST_URL_BASE = 'https://mood.on.websim.com/?ID='; // Use fixed site URL as requested
@@ -47,6 +52,15 @@ const emojiMap = {
     green: '😀',
     purple: '🙁',
     orange: '😑'
+};
+
+// Gesture definitions
+const GESTURES = ['hand1', 'hand2', 'hug', 'hands'];
+const GESTURE_EMOJIS = {
+    hand1: '✋',
+    hand2: '🤚',
+    hug: '🤗',
+    hands: '🫂'
 };
 
 // --- Web Audio API Setup ---
@@ -167,6 +181,34 @@ function sendModeUpdate(mode) {
     }
 }
 
+// New: Function to handle gesture change and UI update
+function setGesture(newGesture, notifyPeer = false) {
+    if (newGesture === currentGesture) return;
+
+    currentGesture = newGesture;
+
+    // Update UI
+    if (gestureToggleBtn) {
+        gestureToggleBtn.dataset.gesture = newGesture;
+    }
+    if (gestureIconEl) {
+        gestureIconEl.textContent = GESTURE_EMOJIS[newGesture] || '❓';
+    }
+
+    console.log(`Gesture toggled to: ${newGesture}`);
+
+    if (notifyPeer) {
+        sendGestureUpdate(newGesture);
+    }
+}
+
+function sendGestureUpdate(gesture) {
+    if (conn && conn.open) {
+        conn.send({ type: 'GESTURE_UPDATE', gesture });
+        console.log(`Sent gesture update: ${gesture}`);
+    }
+}
+
 // --- Settings UI Handlers ---
 settingsBtn.addEventListener('click', () => {
     settingsModal.classList.remove('hidden');
@@ -189,6 +231,21 @@ if (modeToggleBtn) {
         // Toggle state
         const newMode = currentMode === 'home' ? 'work' : 'home';
         setMode(newMode, true);
+    });
+}
+
+// New Gesture Toggle Listener (Client only interaction)
+if (gestureToggleBtn) {
+    gestureToggleBtn.addEventListener('click', () => {
+        // Only clients/peers control the gesture toggle button
+        if (isHost) return;
+        
+        // Find next state
+        const currentIndex = GESTURES.indexOf(currentGesture);
+        const nextIndex = (currentIndex + 1) % GESTURES.length;
+        const newGesture = GESTURES[nextIndex];
+        
+        setGesture(newGesture, true);
     });
 }
 
@@ -224,6 +281,9 @@ function setupPeerConnection(connection) {
     
     // Send initial mode state
     sendModeUpdate(currentMode);
+
+    // Send initial gesture state
+    sendGestureUpdate(currentGesture);
 }
 
 async function handleData(data) {
@@ -241,6 +301,10 @@ async function handleData(data) {
     } else if (data.type === 'MODE_UPDATE') {
         // Handle incoming mode change. setMode handles local UI updates (including host settings UI).
         setMode(data.mode, false); 
+
+    } else if (data.type === 'GESTURE_UPDATE') {
+        // Handle incoming gesture change
+        setGesture(data.gesture, false);
 
     } else if (data.type === 'RECONNECT' && !isHost) {
         console.log(`Received reconnection instruction. New ID: ${data.newId}`);
@@ -424,11 +488,14 @@ function generateQRCode(peerId) {
 const initialPeerId = getUrlParameter('ID');
 initializePeer(initialPeerId);
 
-// Ensure UI reflects the default/initial mode
+// Ensure UI reflects the default/initial mode and gesture
 setMode(currentMode, false); 
+setGesture(currentGesture, false); // Initialize gesture UI
 
 // Initial state: Mode toggle should be hidden until fullscreen is active.
 modeToggleBtn.classList.add('hidden');
+// Initial state: Gesture toggle should be hidden until fullscreen is active.
+gestureToggleBtn.classList.add('hidden');
 
 const swipeHintEl = document.querySelector('.swipe-hint');
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
@@ -467,6 +534,15 @@ function showFullscreen(color) {
             modeToggleBtn.classList.add('hidden');
         }
     }
+    
+    // Show gesture toggle button when in fullscreen mode, but ONLY for clients
+    if (gestureToggleBtn) {
+        if (!isHost) {
+            gestureToggleBtn.classList.remove('hidden');
+        } else {
+            gestureToggleBtn.classList.add('hidden');
+        }
+    }
 }
 
 function hideFullscreen() {
@@ -477,6 +553,8 @@ function hideFullscreen() {
     
     // Hide mode toggle button when returning to menu
     modeToggleBtn.classList.add('hidden');
+    // Hide gesture toggle button when returning to menu
+    gestureToggleBtn.classList.add('hidden');
 }
 
 // Swipe up detection

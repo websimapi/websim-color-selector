@@ -62,6 +62,11 @@ body {
     right: 70px; /* Position next to settings button (48px button width + 10px margin on right + ~10px gap) */
 }
 
+/* New Gesture Toggle Button positioning */
+.gesture-toggle-btn {
+    right: 130px; /* 70px (mode) + 48px (button width) + 12px (gap) approx */
+}
+
 .color-tile {
     flex: 1;
     cursor: pointer;
