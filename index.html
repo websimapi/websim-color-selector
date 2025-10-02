@@ -35,6 +35,16 @@
         <div class="settings-content">
             <h2>Connection Settings</h2>
             <p id="connection-status">Initializing...</p>
+            
+            <!-- Host Mode Selector -->
+            <div id="host-mode-setting" class="host-only-control hidden">
+                <h3>Set Default Peer Mode</h3>
+                <div class="mode-selection-group">
+                    <button id="set-home-btn" data-mode="home" class="mode-set-btn">🏠 Home</button>
+                    <button id="set-work-btn" data-mode="work" class="mode-set-btn">💼 Work</button>
+                </div>
+            </div>
+            
             <div class="qr-container">
                 <canvas id="qr-code"></canvas>
             </div>

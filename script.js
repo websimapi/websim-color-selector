@@ -17,6 +17,11 @@ const connectionStatusEl = document.getElementById('connection-status');
 const modeToggleBtn = document.getElementById('mode-toggle-btn');
 const modeIconEl = document.getElementById('mode-icon');
 
+// New UI Elements for Host Mode Setting
+const hostModeSettingEl = document.getElementById('host-mode-setting');
+const setHomeBtn = document.getElementById('set-home-btn');
+const setWorkBtn = document.getElementById('set-work-btn');
+
 let touchStartY = 0;
 let touchEndY = 0;
 let peer = null;
@@ -126,6 +131,13 @@ function playSound(name) {
     }
 }
 
+// --- Mode UI Helpers ---
+function updateHostModeSettingUI() {
+    // Highlight the button corresponding to the current global mode
+    if (setHomeBtn) setHomeBtn.classList.toggle('active', currentMode === 'home');
+    if (setWorkBtn) setWorkBtn.classList.toggle('active', currentMode === 'work');
+}
+
 // Function to handle mode change and UI update
 function setMode(newMode, notifyPeer = false) {
     if (newMode === currentMode) return;
@@ -135,6 +147,11 @@ function setMode(newMode, notifyPeer = false) {
     // Update UI
     if (modeToggleBtn) modeToggleBtn.dataset.mode = newMode;
     if (modeIconEl) modeIconEl.textContent = newMode === 'home' ? '🏠' : '💼';
+    
+    // If Host, update the settings modal buttons
+    if (isHost && hostModeSettingEl) {
+        updateHostModeSettingUI();
+    }
     
     console.log(`Mode toggled to: ${newMode}`);
 
@@ -163,12 +180,27 @@ closeSettingsBtn.addEventListener('click', () => {
     settingsModal.classList.add('hidden');
 });
 
-// New Mode Toggle Listener
+// New Mode Toggle Listener (Client only interaction)
 if (modeToggleBtn) {
     modeToggleBtn.addEventListener('click', () => {
+        // Only clients/peers control the primary mode toggle button
+        if (isHost) return; 
+        
         // Toggle state
         const newMode = currentMode === 'home' ? 'work' : 'home';
         setMode(newMode, true);
+    });
+}
+
+// --- Host Mode Setting Listeners ---
+if (setHomeBtn && setWorkBtn) {
+    [setHomeBtn, setWorkBtn].forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (!isHost) return;
+            const newMode = btn.dataset.mode;
+            // Host sets the default mode and broadcasts it
+            setMode(newMode, true);
+        });
     });
 }
 
@@ -207,8 +239,8 @@ async function handleData(data) {
         playSound(data.color);
         
     } else if (data.type === 'MODE_UPDATE') {
-        // Handle incoming mode change
-        setMode(data.mode, false); // Update locally, do not broadcast back
+        // Handle incoming mode change. setMode handles local UI updates (including host settings UI).
+        setMode(data.mode, false); 
 
     } else if (data.type === 'RECONNECT' && !isHost) {
         console.log(`Received reconnection instruction. New ID: ${data.newId}`);
@@ -275,6 +307,16 @@ function initializePeer(targetPeerId = null, forceHostId = null) {
     peer.on('open', (id) => {
         console.log('My Peer ID is: ' + id);
         generateQRCode(id);
+        
+        // Setup UI visibility based on role
+        if (hostModeSettingEl) {
+            if (isHost) {
+                hostModeSettingEl.classList.remove('hidden');
+                updateHostModeSettingUI(); // Ensure UI state matches currentMode upon open
+            } else {
+                hostModeSettingEl.classList.add('hidden');
+            }
+        }
         
         if (isHost) {
             connectionStatusEl.textContent = "Waiting for connections...";
@@ -417,8 +459,14 @@ function showFullscreen(color) {
     menu.classList.add('hidden');
     fullscreen.classList.remove('hidden');
     
-    // Show mode toggle button when in fullscreen mode
-    modeToggleBtn.classList.remove('hidden');
+    // Show mode toggle button when in fullscreen mode, but ONLY for clients
+    if (modeToggleBtn) {
+        if (!isHost) {
+            modeToggleBtn.classList.remove('hidden');
+        } else {
+            modeToggleBtn.classList.add('hidden');
+        }
+    }
 }
 
 function hideFullscreen() {

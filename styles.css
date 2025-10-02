@@ -170,6 +170,45 @@ body {
     margin-bottom: 20px;
 }
 
+/* New Host Mode Controls */
+.host-only-control {
+    margin-top: 15px;
+    padding: 10px;
+    border: 1px solid #34495e;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.host-only-control h3 {
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+
+.mode-selection-group {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.mode-set-btn {
+    padding: 8px 15px;
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+.mode-set-btn:hover:not(.active) {
+    background-color: #5faee8;
+}
+
+.mode-set-btn.active {
+    background-color: #2ecc71; /* A distinct color for active state */
+}
+
 .qr-container {
     padding: 10px;
     background: white;
