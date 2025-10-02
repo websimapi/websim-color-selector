@@ -34,7 +34,7 @@ let isHost = false;
 let currentSelectedColor = 'none'; // Tracks the last color selected by THIS user
 let remoteSelectedColor = 'none'; // Tracks the last color received from the peer
 let currentMode = 'home'; // Defaults to Home
-let currentGesture = 'hand1'; // Defaults to the first gesture: ✋
+let currentGesture = 'combined_hands'; // Defaults to the first gesture: ✋
 
 // Constants
 const HOST_URL_BASE = 'https://mood.on.websim.com/?ID='; // Use fixed site URL as requested
@@ -55,10 +55,9 @@ const emojiMap = {
 };
 
 // Gesture definitions
-const GESTURES = ['hand1', 'hand2', 'hug', 'hands'];
+const GESTURES = ['combined_hands', 'hug', 'hands'];
 const GESTURE_EMOJIS = {
-    hand1: '✋',
-    hand2: '🤚',
+    combined_hands: '✋🤚',
     hug: '🤗',
     hands: '🫂'
 };
