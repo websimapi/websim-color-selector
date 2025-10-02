@@ -9,14 +9,16 @@
     <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
 </head>
 <body>
+    <!-- Fixed top buttons moved outside #menu to control visibility independently -->
+    <!-- Settings Button (Remains generally visible) -->
+    <button id="settings-btn" class="settings-btn">⚙️</button>
+    
+    <!-- New Work/Home Toggle (Only visible in fullscreen mode) -->
+    <button id="mode-toggle-btn" class="settings-btn mode-toggle-btn" data-mode="home" aria-label="Toggle between Home and Work mode">
+        <span id="mode-icon">🏠</span>
+    </button>
+    
     <div id="menu" class="menu">
-        <!-- Settings Button -->
-        <button id="settings-btn" class="settings-btn">⚙️</button>
-        
-        <!-- New Work/Home Toggle -->
-        <button id="mode-toggle-btn" class="settings-btn mode-toggle-btn" data-mode="home" aria-label="Toggle between Home and Work mode">
-            <span id="mode-icon">🏠</span>
-        </button>
         
         <div class="color-tile green" data-color="green"><span class="tile-emoji">😀</span></div>
         <div class="color-tile purple" data-color="purple"><span class="tile-emoji">🙁</span></div>

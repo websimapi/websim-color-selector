@@ -1,3 +1,9 @@
+/* Utility class for hiding elements using opacity/pointer-events */
+.hidden {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
 * {
     margin: 0;
     padding: 0;

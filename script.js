@@ -385,6 +385,9 @@ initializePeer(initialPeerId);
 // Ensure UI reflects the default/initial mode
 setMode(currentMode, false); 
 
+// Initial state: Mode toggle should be hidden until fullscreen is active.
+modeToggleBtn.classList.add('hidden');
+
 const swipeHintEl = document.querySelector('.swipe-hint');
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
 if (!isTouch) {
@@ -413,6 +416,9 @@ function showFullscreen(color) {
     if (emojiEl) emojiEl.textContent = (emojiMap[color] || '');
     menu.classList.add('hidden');
     fullscreen.classList.remove('hidden');
+    
+    // Show mode toggle button when in fullscreen mode
+    modeToggleBtn.classList.remove('hidden');
 }
 
 function hideFullscreen() {
@@ -420,6 +426,9 @@ function hideFullscreen() {
     menu.classList.remove('hidden');
     const emojiEl = document.querySelector('.fullscreen-emoji');
     if (emojiEl) emojiEl.textContent = '';
+    
+    // Hide mode toggle button when returning to menu
+    modeToggleBtn.classList.add('hidden');
 }
 
 // Swipe up detection
